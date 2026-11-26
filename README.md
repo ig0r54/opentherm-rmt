@@ -56,11 +56,8 @@ idf_component_register(SRCS "main.c"
                        PRIV_REQUIRES opentherm-rmt)
 ```
 
-or fetch it with the component manager:
-
-```bash
-idf.py add-dependency "ig0r54/opentherm_rmt^1.0.0"
-```
+The component is not published to the component registry; use the git URL
+above (or one of the other options).
 
 ### Option 2 — local checkout
 
