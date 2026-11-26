@@ -1,0 +1,11 @@
+version: "1.0.0"
+description: "OpenTherm master driver on the ESP-IDF RMT peripheral (hardware Manchester encode/decode)"
+url: "https://github.com/ig0r54/opentherm-rmt"
+license: "MIT"
+tags:
+  - opentherm
+  - boiler
+  - rmt
+  - manchester
+dependencies:
+  idf: ">=5.2"

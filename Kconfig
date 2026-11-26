@@ -1,0 +1,13 @@
+menu "OpenTherm RMT driver"
+
+    config OPENTHERM_RMT_ENABLE
+        bool "Compile the OpenTherm RMT driver"
+        default y
+        help
+            OpenTherm master transport implemented on the ESP RMT peripheral.
+            Manchester frames are generated and sampled in hardware, so a
+            master frame cannot be stretched by an interrupt or a scheduler
+            tick (which is what makes software bit-bang drivers lose frames on
+            a loaded system).
+
+endmenu
