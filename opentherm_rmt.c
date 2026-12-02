@@ -32,6 +32,22 @@
 
 static const char *TAG = "ot-rmt";
 
+/* Per-frame traces (rx_done/tx_done/timeouts) are useful when bringing up the
+ * physical layer, but in normal operation they add two lines per OpenTherm
+ * transaction.  Keep them behind this switch; errors that mean "the frame did
+ * not go out" or "the reply did not decode" stay at WARN.  To actually see
+ * these lines the project log level must also allow DEBUG
+ * (CONFIG_LOG_MAXIMUM_LEVEL_DEBUG). */
+#ifndef OT_RMT_VERBOSE_LOG
+#define OT_RMT_VERBOSE_LOG 0
+#endif
+
+#if OT_RMT_VERBOSE_LOG
+#define OT_RMT_LOGD(...) ESP_LOGD(TAG, __VA_ARGS__)
+#else
+#define OT_RMT_LOGD(...) do { } while (0)
+#endif
+
 /* ---- OpenTherm physical layer ------------------------------------------- */
 
 #define OT_FRAME_BITS   OT_MC_FRAME_BITS   /* start + 32 data + stop */
@@ -537,7 +553,7 @@ void process(void)
             bool unsupported = !valid && id_matches && esp_ot_is_valid_response_type(frame);
             s_response_status = valid ? OT_STATUS_SUCCESS
                                       : (unsupported ? OT_STATUS_UNSUPPORTED : OT_STATUS_INVALID);
-            ESP_LOGI(TAG, "OTRMT rx_done req=%08lx rsp=%08lx valid=%d type=%u id=%u req_id=%u id_match=%d halves=%u bits=%u min=%u med=%u max=%u oor=%u delay_ms=%lu",
+            OT_RMT_LOGD("OTRMT rx_done req=%08lx rsp=%08lx valid=%d type=%u id=%u req_id=%u id_match=%d halves=%u bits=%u min=%u med=%u max=%u oor=%u delay_ms=%lu",
                      s_diag_request, frame, (int)valid,
                      (unsigned)((frame >> 28) & 7u),
                      (unsigned)esp_ot_get_data_id(frame),
@@ -568,7 +584,7 @@ void process(void)
             s_status = OT_DELAY;
             s_response_timestamp = now;
             s_response_status = OT_STATUS_TIMEOUT;
-            ESP_LOGW(TAG, "OTRMT rx_timeout req=%08lx halves=%u bits=%u delay_ms=%lu",
+            OT_RMT_LOGD("OTRMT rx_timeout req=%08lx halves=%u bits=%u delay_ms=%lu",
                      s_diag_request, (unsigned)s_rx_count, (unsigned)s_diag_rx_bits,
                      s_diag_response_delay_us / 1000u);
             esp_ot_process_response();
@@ -667,7 +683,7 @@ bool esp_ot_send_request_async(unsigned long request)
     s_response_timestamp = esp_timer_get_time();
     s_status = OT_RESPONSE_WAITING;
     s_diag_last_end_us = s_response_timestamp;
-    ESP_LOGI(TAG, "OTRMT tx_done req=%08lx type=%u id=%u gap_ms=%lu tx_ms=%lu",
+    OT_RMT_LOGD("OTRMT tx_done req=%08lx type=%u id=%u gap_ms=%lu tx_ms=%lu",
              request, (unsigned)((request >> 28) & 7u), (unsigned)((request >> 16) & 0xFFu),
              s_diag_tx_gap_us / 1000u, s_diag_tx_duration_us / 1000u);
     return true;
@@ -700,7 +716,7 @@ unsigned long esp_ot_send_request(unsigned long request)
             rx_stop();
             s_status = OT_READY;
             s_response_status = OT_STATUS_TIMEOUT;
-            ESP_LOGW(TAG, "OTRMT tx_timeout req=%08lx elapsed_ms=%lu edges_tx=%lu bits=%u",
+            OT_RMT_LOGD("OTRMT tx_timeout req=%08lx elapsed_ms=%lu edges_tx=%lu bits=%u",
                      request, s_diag_elapsed_us / 1000u, s_diag_edges_tx,
                      (unsigned)s_diag_rx_bits);
             s_wait_task = NULL;
